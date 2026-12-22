@@ -28,7 +28,7 @@ window.ZTS = (() => {
     const r = ZT.raw();
     if (!r || r.over) { press(0); return; }
     // 与训练一致的 frame-skip：每个动作持续 5 帧（12Hz 决策）
-    if (counter % 5 === 0) {
+    if (counter % (window.ZTSK || 5) === 0) {   // frame-skip 与训练一致（E组用K=3）
       const feat = ZTF.feat(r);
       const z = ZTP.logits(net, feat);
       // 观赏时用 argmax（贪心），展示策略的真实水平

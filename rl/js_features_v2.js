@@ -63,23 +63,30 @@ window.ZTP = {
   H: 64,
   make(W) {
     const D = window.ZTF.DIM, H = 64;
-    // 解包扁平权重
+    // 解包扁平权重，转 Float32Array 连续内存（cache 友好，热循环零分配）
     let off = 0;
-    const take = n => { const a = W.slice(off, off + n); off += n; return a; };
+    const take = n => { const a = new Float32Array(W.slice(off, off + n)); off += n; return a; };
     const w1 = take(D * H), b1 = take(H), w2 = take(H * H), b2 = take(H), w3 = take(H * 3), b3 = take(3);
-    return { w1, b1, w2, b2, w3, b3, D, H };
+    // 第一层转置成 [H][D] 行主序：内层循环顺序访问，命中率拉满
+    const w1t = new Float32Array(D * H);
+    for (let i = 0; i < D; i++) for (let j = 0; j < H; j++) w1t[j * D + i] = w1[i * H + j];
+    const w2t = new Float32Array(H * H);
+    for (let i = 0; i < H; i++) for (let j = 0; j < H; j++) w2t[j * H + i] = w2[i * H + j];
+    const h1 = new Float32Array(H), h2 = new Float32Array(H);   // 复用缓冲
+    return { w1t, w2t, w3, b1, b2, b3, h1, h2, D, H };
   },
   logits(net, x) {
-    const { w1, b1, w2, b2, w3, b3, D, H } = net;
-    const h1 = new Array(H), h2 = new Array(H);
+    const { w1t, w2t, w3, b1, b2, b3, h1, h2, D, H } = net;
     for (let j = 0; j < H; j++) {
       let s = b1[j];
-      for (let i = 0; i < D; i++) s += x[i] * w1[i * H + j];
+      const off1 = j * D;
+      for (let i = 0; i < D; i++) s += x[i] * w1t[off1 + i];
       h1[j] = Math.tanh(s);
     }
     for (let j = 0; j < H; j++) {
       let s = b2[j];
-      for (let i = 0; i < H; i++) s += h1[i] * w2[i * H + j];
+      const off2 = j * H;
+      for (let i = 0; i < H; i++) s += h1[i] * w2t[off2 + i];
       h2[j] = Math.tanh(s);
     }
     const out = [];

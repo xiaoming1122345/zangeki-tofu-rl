@@ -57,7 +57,7 @@
       spd: $.past.reduce((a, b) => a + b, 0) / $.past.length,
       poly: $.poly.map(p => [p[0], p[1]]),   // 豆腐横截面多边形顶点（被砍后变形）
       waves: $.waves.slice(0, 6).map(w => ({
-        due: w.due, zone: w.zone, at: w.at,
+        due: w.due, zone: w.zone, at: w.at, gap: w.gap != null ? w.gap : null,
         hidden: !!w.hidden, net: !!w.net, beat: !!w.beat,
         lines: w.lines.map(l => ({ nx: l.n[0], ny: l.n[1], d: l.d, deg: l.deg, hand: l.hand }))
       }))

@@ -23,7 +23,7 @@ while True:
         net.load_state_dict(torch.load('/home/ubuntu/repos/zangeki-tofu-rl/rl/ckptB/policy_latest.pt', map_location='cpu', weights_only=True))
         net.eval()
         W = TofuEnv.pack_weights(net.l1.weight, net.l1.bias, net.l2.weight, net.l2.bias, net.pi.weight, net.pi.bias)
-        ws = connect(); env = TofuEnv(ws)
+        ws = connect(); env = TofuEnv(ws); env.inject_features('rl/js_features_v2.js')
         eps = env.rollout_batch(W, n_episodes=32, temp=0.05)
         ws.close()
         wins = sum(1 for e in eps if e['meta']['win'])

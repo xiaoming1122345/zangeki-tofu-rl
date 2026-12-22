@@ -51,7 +51,10 @@ def flat_weights(pi_net):
         pi_net.pi.weight, pi_net.pi.bias)
 
 
-def compute_gae(rewards, values, done, gamma=0.998, lam=0.95):
+GAMMA = 0.998
+
+def compute_gae(rewards, values, done, gamma=None, lam=0.95):
+    if gamma is None: gamma = GAMMA
     """单局 GAE；values 长度 T+1（最后 bootstrap 0，因为局内 done 即终止）"""
     T = len(rewards)
     adv = np.zeros(T, dtype=np.float32)
@@ -83,7 +86,11 @@ def main():
     ap.add_argument('--curr', type=int, default=0)   # 课程学习：随机起始 zone
     ap.add_argument('--prog', type=int, default=0)   # 存活奖励随进度递增
     ap.add_argument('--kskip', type=int, default=5)   # frame-skip：K 帧一个动作
+    ap.add_argument('--gamma', type=float, default=0.998)  # 折扣：0.999 拉长站位规划视野
+    ap.add_argument('--lr-final', type=float, default=0.0)  # >0 时 lr 线性衰减到该值（防表征震荡）
     args = ap.parse_args()
+    global GAMMA
+    GAMMA = args.gamma
 
     os.makedirs(args.save, exist_ok=True)
     dev = 'cuda' if torch.cuda.is_available() else 'cpu'
@@ -104,7 +111,7 @@ def main():
                 pass
             _t.sleep(1)
         e.enter_train_mode()
-        e.inject_features('rl/js_features.js' if DIM == 61 else 'rl/js_features_v2.js')
+        e.inject_features('rl/js_features_v2.js' if DIM == 49 else 'rl/js_features_v3.js' if DIM == 61 else 'rl/js_features.js')
     dim = envs[0].ev('window.ZTF.DIM')
     assert dim == DIM, f'特征维度不一致: js={dim} py={DIM}'
     pool = ThreadPoolExecutor(max_workers=len(envs))
@@ -122,6 +129,9 @@ def main():
     best_left = 0.0
 
     for it in range(1, args.iters + 1):
+        if args.lr_final > 0:  # 线性衰减：前期大步快学，后期小步稳表征
+            lr_now = args.lr + (args.lr_final - args.lr) * (it / args.iters)
+            for g in opt.param_groups: g['lr'] = lr_now
         t0 = time.time()
         # ---- 采样：权重发下页面，多标签并行批量 rollout ----
         W = flat_weights(net)

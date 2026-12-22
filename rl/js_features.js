@@ -49,7 +49,8 @@ window.ZTF = {
   // v2：每波 10 维 = dt + 类型标记 + 线1(sin,cos,dx) + 线2(sin,cos,dx) + 双手
   // 棋盘格双线/网格从此完整可见；hidden 波抹线位置但保留持刀手（人眼可见信息）
   // v3：+12 维豆腐形状横向 profile（哪边缺了肉直接影响下一刀怎么躲）
-  DIM: 9 + 4 * 10 + 12,
+  // v4：+4 维本体 bbox（宽/高/左右檐口）+4 维各波 gap 逃生缺口相对位置（"中间能不能站"的直接答案）
+  DIM: 9 + 4 * 10 + 12 + 4 + 4,
   feat(r) {
     const out = [
       r.x / 2, r.goal / 2, (r.x - r.goal) / 2,
@@ -78,6 +79,20 @@ window.ZTF = {
     // v3: 形状 profile（poly 缺失时补 1 = 完整豆腐）
     if (r.poly && r.poly.length >= 3) out.push.apply(out, polyProfile(r.poly, 12));
     else out.push(1,1,1,1,1,1,1,1,1,1,1,1);
+    // v4: 本体 bbox——知道自己"有多宽、檐口在哪"才知道该躲多远
+    if (r.poly && r.poly.length >= 3) {
+      let xn = 1e9, xx = -1e9, yn = 1e9, yx = -1e9;
+      for (const p of r.poly) {
+        if (p[0] < xn) xn = p[0]; if (p[0] > xx) xx = p[0];
+        if (p[1] < yn) yn = p[1]; if (p[1] > yx) yx = p[1];
+      }
+      out.push((xx - xn) / 1.0, (yx - yn) / 1.3, xn / 0.5, xx / 0.5);
+    } else out.push(1, 1, -1, 1);
+    // v4: 各波 gap 逃生缺口相对位置（游戏几何判定的活口，人眼可见）
+    for (let i = 0; i < 4; i++) {
+      const w = r.waves[i];
+      out.push(w && w.gap != null ? (w.gap - r.x) / 2 : 0);
+    }
     return out;
   }
 };
@@ -89,23 +104,30 @@ window.ZTP = {
   H: 64,
   make(W) {
     const D = window.ZTF.DIM, H = 64;
-    // 解包扁平权重
+    // 解包扁平权重，转 Float32Array 连续内存（cache 友好，热循环零分配）
     let off = 0;
-    const take = n => { const a = W.slice(off, off + n); off += n; return a; };
+    const take = n => { const a = new Float32Array(W.slice(off, off + n)); off += n; return a; };
     const w1 = take(D * H), b1 = take(H), w2 = take(H * H), b2 = take(H), w3 = take(H * 3), b3 = take(3);
-    return { w1, b1, w2, b2, w3, b3, D, H };
+    // 第一层转置成 [H][D] 行主序：内层循环顺序访问，命中率拉满
+    const w1t = new Float32Array(D * H);
+    for (let i = 0; i < D; i++) for (let j = 0; j < H; j++) w1t[j * D + i] = w1[i * H + j];
+    const w2t = new Float32Array(H * H);
+    for (let i = 0; i < H; i++) for (let j = 0; j < H; j++) w2t[j * H + i] = w2[i * H + j];
+    const h1 = new Float32Array(H), h2 = new Float32Array(H);   // 复用缓冲
+    return { w1t, w2t, w3, b1, b2, b3, h1, h2, D, H };
   },
   logits(net, x) {
-    const { w1, b1, w2, b2, w3, b3, D, H } = net;
-    const h1 = new Array(H), h2 = new Array(H);
+    const { w1t, w2t, w3, b1, b2, b3, h1, h2, D, H } = net;
     for (let j = 0; j < H; j++) {
       let s = b1[j];
-      for (let i = 0; i < D; i++) s += x[i] * w1[i * H + j];
+      const off1 = j * D;
+      for (let i = 0; i < D; i++) s += x[i] * w1t[off1 + i];
       h1[j] = Math.tanh(s);
     }
     for (let j = 0; j < H; j++) {
       let s = b2[j];
-      for (let i = 0; i < H; i++) s += h1[i] * w2[i * H + j];
+      const off2 = j * H;
+      for (let i = 0; i < H; i++) s += h1[i] * w2t[off2 + i];
       h2[j] = Math.tanh(s);
     }
     const out = [];

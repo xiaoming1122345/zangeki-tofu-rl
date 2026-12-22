@@ -165,7 +165,9 @@ for (let ep = 0; ep < CFG.n; ep++) {
   }
   // ---- 压缩打包：Float32 base64 ----
   const T = states.length, D = ZTF.DIM;
-  const buf = new Float32Array(T * D);
+  // float16 打包：传输字节数减半（特征值都在小范围，精度损失可忽略）
+  const has16 = typeof Float16Array !== 'undefined';
+  const buf = has16 ? new Float16Array(T * D) : new Float32Array(T * D);
   for (let i = 0; i < T; i++) for (let j = 0; j < D; j++) buf[i * D + j] = states[i][j];
   const rb = new Float32Array(rewards);
   const bytes = new Uint8Array(buf.buffer), rbytes = new Uint8Array(rb.buffer);
@@ -186,7 +188,13 @@ return JSON.stringify(out);
         for e in json.loads(raw):
             T = e['T']
             sb = base64.b64decode(e['sb'])
-            states = np.frombuffer(sb, dtype=np.float32).reshape(T, -1).copy()
+            row_bytes = len(sb) // T
+            if row_bytes % 2 == 0 and (row_bytes // 2) in (49, 61, 69) and (row_bytes // 4) not in (49, 61, 69):
+                states = np.frombuffer(sb, dtype=np.float16).astype(np.float32).reshape(T, -1).copy()
+            elif row_bytes % 4 == 0:
+                states = np.frombuffer(sb, dtype=np.float32).reshape(T, -1).copy()
+            else:
+                states = np.frombuffer(sb, dtype=np.float16).astype(np.float32).reshape(T, -1).copy()
             rb = base64.b64decode(e['rb'])
             rewards = np.frombuffer(rb, dtype=np.float32).copy()
             eps.append({'states': states, 'actions': np.array(e['acts'], dtype=np.int64),
