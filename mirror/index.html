@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>斬撃豆腐</title>
+<meta name="description" content="豆腐が、包丁の斬撃をよけながら、まな板の上の3メートルを進む1分間。シェフに着いた時、体は何％残っているか。">
+<link rel="canonical" href="https://zangeki-tofu.kumao.app/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="斬撃豆腐"><meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="斬撃豆腐"><meta property="og:description" content="豆腐が、包丁の斬撃をよけながら、まな板の上の3メートルを進む1分間。シェフに着いた時、体は何％残っているか。"><meta property="og:url" content="https://zangeki-tofu.kumao.app/">
+<meta property="og:image" content="https://zangeki-tofu.kumao.app/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="夜の厨房。まな板の先で包丁を構えるシェフと、手前の豆腐。左に縦書きで「斬撃豆腐」。">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0a09">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0a09'/%3E%3Cpath d='M8 7h16v18H8z' fill='%23f1e9d8'/%3E%3Cpath d='M4 25 28 9' stroke='%230b0a09' stroke-width='2.4'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="preload" href="/assets/gothic-B7O75q5r.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/mincho-Ml935Jkh.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/num-Dfs2SapP.woff2" as="font" type="font/woff2" crossorigin>
+  <script nonce="XMFz24y/P+KaNbWhqn3YS0M6" type="module" crossorigin src="/assets/index-Wphtd2mS.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-0vrWwEJo.css">
+</head>
+<body data-view="load">
+<canvas id="stage" tabindex="0" role="application" aria-label="まな板の上を進む豆腐。左右になぞるか、左右の矢印キーで動かし、光の線として見える斬撃をよける。"></canvas>
+
+<div id="load"><p>仕込み中</p><i><b></b></i></div>
+
+<div id="hud" hidden aria-hidden="true">
+  <p id="left"><b>100.0</b><span>%</span></p>
+  <p id="cm"><span>あと</span><b>300</b><span>cm</span></p>
+  <div id="road"><i></i></div>
+</div>
+<p id="say" aria-live="polite"></p>
+<p id="hint" hidden><svg viewBox="0 0 120 24" aria-hidden="true"><path d="M2 12H118M2 12l9-8M2 12l9 8M118 12l-9-8M118 12l-9 8"/></svg><span>左右になぞる</span></p>
+<button id="mute" type="button" aria-pressed="false" aria-label="音を消す"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="box" d="M4 9.5v5h3.4L12 18.6V5.4L7.4 9.5z"/><path class="wave" d="M15.2 9a4.2 4.2 0 0 1 0 6M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="off" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg></button>
+
+<main id="title" hidden>
+  <h1><span>斬撃</span><span>豆腐</span></h1>
+  <div class="act">
+    <p class="lead">シェフまで3メートル。<br>何％残して、たどり着けるか。</p>
+    <p id="best" hidden></p>
+    <button id="go" class="main" type="button">はじめる</button>
+    <div class="sub"><button id="openRank" type="button">順位</button><button id="open" type="button">記録と練習</button></div>
+  </div>
+</main>
+
+<section id="result" hidden aria-label="結果">
+  <p id="what"></p>
+  <p id="big"><b></b><span></span></p>
+  <p id="record"></p>
+  <form id="entry" hidden autocomplete="off">
+    <label for="name">順位に載せる名前</label>
+    <div><input id="name" maxlength="10" enterkeyhint="send" autocapitalize="off" spellcheck="false" placeholder="10文字まで"><button type="submit">載せる</button></div>
+    <p id="sent" aria-live="polite"></p>
+  </form>
+  <button id="again" class="main" type="button">もう一回</button>
+  <div class="sub"><button id="share" type="button">共有</button><button id="resultRank" type="button">順位</button><button id="home" type="button">表紙へ</button></div>
+  <p id="by">つくった人 <a href="https://x.com/Kumao_Kaihatsu" target="_blank" rel="noopener">くまお（X）</a><a href="https://kumao.app/" target="_blank" rel="noopener" aria-label="ほかのゲーム（くまおの作品一覧）">ほかのゲーム</a><a href="https://kumao.app/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a></p>
+</section>
+
+<p id="heard" aria-live="polite"></p>
+<button id="resume" type="button" hidden>押すと、つづきから</button>
+
+<dialog id="rank" aria-labelledby="rankName">
+  <header><h2 id="rankName" tabindex="-1">順位</h2><button class="close" type="button" aria-label="閉じる"></button></header>
+  <div id="todo" hidden><p></p><button class="main" type="button"></button></div>
+  <p id="rankNote" aria-live="polite"></p>
+  <p id="peak" hidden><span class="k">理論値 100% 到達（参考記録）</span><span class="w"></span></p>
+  <ol id="rows"></ol>
+  <p id="mine"></p>
+  <p class="fine">着いた時に残っていた割合の順。端末の動きが遅く、ゲームがゆっくり進んだ回は、順位に載りません。途中で長く止めた回も、載りません。みんなに見えるのは、名前と残り％だけです。残りを確かめるため、指の動きとこの端末の番号を送ります。50%以上を残した回と、人の操作かを確かめる回は、後から確かめられるよう、指の動きも保存します（自分の順位を消すと一緒に消えます）。結果の画面に、Google の広告を表示しています。くわしくは<a href="https://kumao.app/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a>をご覧ください。<button id="forget" type="button">自分の順位を消す</button></p>
+</dialog>
+
+<dialog id="book" aria-labelledby="bookName">
+  <header><h2 id="bookName" tabindex="-1">記録と練習</h2><button class="close" type="button" aria-label="閉じる"></button></header>
+  <h3>途中から練習する</h3><div id="zones"></div>
+  <h3>当たった数<small>直近10回の真ん中</small></h3><table id="sums"></table>
+  <h3>最近の回</h3><ol id="runs"></ol>
+  <p class="fine">この端末の中だけに残ります。遊ばれた数を数えるため、1回ごとに、練習か、着いたか、進んだ距離、残り、開いて最初の回か、記録の無い端末か、順位に載せられる回かを、名前も端末の番号も付けずに送ります。練習は自己ベストと順位に入りません。<button id="copy" type="button">文字で写す</button><button id="wipe" type="button">記録を消す</button></p>
+</dialog>
+<noscript><style>#load{display:none!important}</style><p class="fail">このゲームは JavaScript を使います。<br>使えるようにして、開き直してください。</p></noscript>
+<template id="bootFail"><p class="fail">動かせませんでした。<br>通信を確かめて、開き直してください。<br>直らない時は、<br>別のブラウザか端末でお試しください。</p></template>
+<script nonce="XMFz24y/P+KaNbWhqn3YS0M6" src="/boot.js"></script>
+</body></html>
