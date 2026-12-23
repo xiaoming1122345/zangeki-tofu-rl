@@ -1,0 +1,112 @@
+/home/ubuntu/repos/zangeki-tofu-rl/rl/train_ppo.py:124: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  net.load_state_dict(torch.load(latest, map_location=dev))
+device: cuda
+并行环境数: 8
+特征注入 OK, DIM = 69
+续训: 加载 policy_latest.pt
+iter 1: 胜63/64 cm均值299.7 cm最高300.0 剩余均值51.91% 采样12420ms
+iter 2: 胜60/64 cm均值299.2 cm最高300.0 剩余均值47.01% 采样37522ms
+iter 3: 胜63/64 cm均值299.4 cm最高300.0 剩余均值50.11% 采样28016ms
+iter 4: 胜64/64 cm均值300.0 cm最高300.0 剩余均值50.57% 采样26425ms
+iter 5: 胜64/64 cm均值300.0 cm最高300.0 剩余均值55.38% 采样41861ms
+iter 6: 胜64/64 cm均值300.0 cm最高300.0 剩余均值55.68% 采样35432ms
+iter 7: 胜62/64 cm均值299.2 cm最高300.0 剩余均值57.21% 采样23818ms
+iter 8: 胜63/64 cm均值300.0 cm最高300.0 剩余均值56.02% 采样11297ms
+iter 9: 胜62/64 cm均值299.9 cm最高300.0 剩余均值51.78% 采样36763ms
+iter 10: 胜62/64 cm均值299.2 cm最高300.0 剩余均值54.77% 采样22317ms
+iter 11: 胜64/64 cm均值300.0 cm最高300.0 剩余均值57.35% 采样24520ms
+iter 12: 胜61/64 cm均值299.4 cm最高300.0 剩余均值53.66% 采样33259ms
+iter 13: 胜61/64 cm均值299.1 cm最高300.0 剩余均值52.23% 采样28399ms
+iter 14: 胜62/64 cm均值299.9 cm最高300.0 剩余均值47.3% 采样18942ms
+iter 15: 胜63/64 cm均值299.9 cm最高300.0 剩余均值58.36% 采样19193ms
+iter 16: 胜64/64 cm均值300.0 cm最高300.0 剩余均值54.3% 采样24024ms
+iter 17: 胜62/64 cm均值299.5 cm最高300.0 剩余均值49.83% 采样30299ms
+iter 18: 胜63/64 cm均值299.7 cm最高300.0 剩余均值54.18% 采样30469ms
+iter 19: 胜63/64 cm均值299.5 cm最高300.0 剩余均值53.37% 采样20053ms
+iter 20: 胜61/64 cm均值299.0 cm最高300.0 剩余均值50.77% 采样31858ms
+iter 21: 胜63/64 cm均值299.4 cm最高300.0 剩余均值47.01% 采样25407ms
+iter 22: 胜63/64 cm均值300.0 cm最高300.0 剩余均值52.77% 采样23338ms
+iter 23: 胜63/64 cm均值300.0 cm最高300.0 剩余均值56.18% 采样26367ms
+iter 24: 胜64/64 cm均值300.0 cm最高300.0 剩余均值52.2% 采样13878ms
+iter 25: 胜64/64 cm均值300.0 cm最高300.0 剩余均值54.13% 采样28213ms
+iter 26: 胜64/64 cm均值300.0 cm最高300.0 剩余均值52.44% 采样20964ms
+iter 27: 胜63/64 cm均值299.5 cm最高300.0 剩余均值50.58% 采样28742ms
+iter 28: 胜64/64 cm均值300.0 cm最高300.0 剩余均值51.69% 采样38245ms
+iter 29: 胜63/64 cm均值299.9 cm最高300.0 剩余均值54.38% 采样14991ms
+iter 30: 胜64/64 cm均值300.0 cm最高300.0 剩余均值54.19% 采样23542ms
+iter 31: 胜64/64 cm均值300.0 cm最高300.0 剩余均值55.9% 采样31027ms
+iter 32: 胜64/64 cm均值300.0 cm最高300.0 剩余均值56.1% 采样26647ms
+iter 33: 胜63/64 cm均值300.0 cm最高300.0 剩余均值54.73% 采样23755ms
+iter 34: 胜63/64 cm均值299.7 cm最高300.0 剩余均值54.67% 采样32683ms
+iter 35: 胜62/64 cm均值299.5 cm最高300.0 剩余均值49.42% 采样25703ms
+iter 36: 胜63/64 cm均值299.4 cm最高300.0 剩余均值52.84% 采样26845ms
+iter 37: 胜63/64 cm均值298.2 cm最高300.0 剩余均值53.61% 采样17041ms
+iter 38: 胜62/64 cm均值299.9 cm最高300.0 剩余均值50.41% 采样23440ms
+iter 39: 胜63/64 cm均值299.5 cm最高300.0 剩余均值54.76% 采样38582ms
+iter 40: 胜64/64 cm均值300.0 cm最高300.0 剩余均值48.77% 采样20238ms
+iter 41: 胜64/64 cm均值300.0 cm最高300.0 剩余均值53.75% 采样27471ms
+iter 42: 胜61/64 cm均值298.2 cm最高300.0 剩余均值53.29% 采样32842ms
+iter 43: 胜63/64 cm均值299.6 cm最高300.0 剩余均值55.99% 采样27150ms
+iter 44: 胜62/64 cm均值299.4 cm最高300.0 剩余均值55.91% 采样14842ms
+iter 45: 胜62/64 cm均值299.4 cm最高300.0 剩余均值53.22% 采样14258ms
+iter 46: 胜62/64 cm均值299.6 cm最高300.0 剩余均值53.27% 采样20425ms
+iter 47: 胜63/64 cm均值300.0 cm最高300.0 剩余均值48.23% 采样21949ms
+iter 48: 胜63/64 cm均值300.0 cm最高300.0 剩余均值48.35% 采样13540ms
+iter 49: 胜62/64 cm均值299.7 cm最高300.0 剩余均值54.28% 采样32810ms
+iter 50: 胜64/64 cm均值300.0 cm最高300.0 剩余均值55.51% 采样27053ms
+iter 51: 胜63/64 cm均值300.0 cm最高300.0 剩余均值54.92% 采样29636ms
+iter 52: 胜63/64 cm均值300.0 cm最高300.0 剩余均值53.85% 采样24529ms
+iter 53: 胜61/64 cm均值297.9 cm最高300.0 剩余均值48.45% 采样31951ms
+iter 54: 胜62/64 cm均值299.5 cm最高300.0 剩余均值57.1% 采样36904ms
+iter 55: 胜64/64 cm均值300.0 cm最高300.0 剩余均值59.17% 采样27650ms
+iter 56: 胜64/64 cm均值300.0 cm最高300.0 剩余均值56.04% 采样30809ms
+iter 57: 胜64/64 cm均值300.0 cm最高300.0 剩余均值54.95% 采样30774ms
+iter 58: 胜64/64 cm均值300.0 cm最高300.0 剩余均值50.89% 采样30901ms
+iter 59: 胜63/64 cm均值300.0 cm最高300.0 剩余均值55.33% 采样39426ms
+iter 60: 胜63/64 cm均值299.7 cm最高300.0 剩余均值50.89% 采样28776ms
+iter 61: 胜64/64 cm均值300.0 cm最高300.0 剩余均值58.96% 采样30140ms
+iter 62: 胜62/64 cm均值299.6 cm最高300.0 剩余均值56.91% 采样24782ms
+iter 63: 胜64/64 cm均值300.0 cm最高300.0 剩余均值50.12% 采样10146ms
+Traceback (most recent call last):
+  File "/home/ubuntu/.local/lib/python3.10/site-packages/websocket/_socket.py", line 127, in recv
+    bytes_ = _recv()
+  File "/home/ubuntu/.local/lib/python3.10/site-packages/websocket/_socket.py", line 99, in _recv
+    return sock.recv(bufsize)
+TimeoutError: timed out
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/ubuntu/repos/zangeki-tofu-rl/rl/train_ppo.py", line 229, in <module>
+    main()
+  File "/home/ubuntu/repos/zangeki-tofu-rl/rl/train_ppo.py", line 142, in main
+    eps.extend(f.result())
+  File "/usr/lib/python3.10/concurrent/futures/_base.py", line 451, in result
+    return self.__get_result()
+  File "/usr/lib/python3.10/concurrent/futures/_base.py", line 403, in __get_result
+    raise self._exception
+  File "/usr/lib/python3.10/concurrent/futures/thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "/home/ubuntu/repos/zangeki-tofu-rl/rl/tofu_env.py", line 186, in rollout_batch
+    raw = self.ev(expr)
+  File "/home/ubuntu/repos/zangeki-tofu-rl/rl/tofu_env.py", line 86, in ev
+    m = json.loads(self.ws.recv())
+  File "/home/ubuntu/.local/lib/python3.10/site-packages/websocket/_core.py", line 429, in recv
+    opcode, data = self.recv_data()
+  File "/home/ubuntu/.local/lib/python3.10/site-packages/websocket/_core.py", line 457, in recv_data
+    opcode, frame = self.recv_data_frame(control_frame)
+  File "/home/ubuntu/.local/lib/python3.10/site-packages/websocket/_core.py", line 478, in recv_data_frame
+    frame = self.recv_frame()
+  File "/home/ubuntu/.local/lib/python3.10/site-packages/websocket/_core.py", line 515, in recv_frame
+    return self.frame_buffer.recv_frame()
+  File "/home/ubuntu/.local/lib/python3.10/site-packages/websocket/_abnf.py", line 377, in recv_frame
+    self.recv_header()
+  File "/home/ubuntu/.local/lib/python3.10/site-packages/websocket/_abnf.py", line 331, in recv_header
+    header = self.recv_strict(2)
+  File "/home/ubuntu/.local/lib/python3.10/site-packages/websocket/_abnf.py", line 420, in recv_strict
+    bytes_ = self.recv(min(16384, shortage))
+  File "/home/ubuntu/.local/lib/python3.10/site-packages/websocket/_core.py", line 645, in _recv
+    return recv(self.sock, bufsize)
+  File "/home/ubuntu/.local/lib/python3.10/site-packages/websocket/_socket.py", line 129, in recv
+    raise WebSocketTimeoutException("Connection timed out")
+websocket._exceptions.WebSocketTimeoutException: Connection timed out

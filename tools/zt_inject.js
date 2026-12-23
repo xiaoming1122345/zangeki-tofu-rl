@@ -98,5 +98,7 @@
     };
   }
 
-  return { start, step, raw, rollout, vin, ver: 1 };
+  return { start, step, raw, rollout, vin, ver: 1,
+    renderOn() { Sp = true; },   // 打开 RAF 渲染（录像/观赏用）
+    renderOff() { Sp = false; } };
 })();

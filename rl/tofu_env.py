@@ -115,7 +115,7 @@ class TofuEnv:
         flat += b3.detach().cpu().numpy().tolist()
         return flat
 
-    def rollout_batch(self, weights_flat, n_episodes=8, temp=1.0, seed=None, death=1.0, dodge=0.3, utilk=0.0, curr=False, prog=False, kskip=5):
+    def rollout_batch(self, weights_flat, n_episodes=8, temp=1.0, seed=None, death=1.0, dodge=0.3, utilk=0.0, curr=False, prog=False, kskip=5, latency=0):
         """在页面内批量跑 n 局，返回轨迹列表（压缩传输）
         每局: {states: [T,DIM] float32, actions: [T], rewards: [T], meta}"""
         expr = '''(()=>{
@@ -126,10 +126,16 @@ const util = (x) => CFG.utilk > 0 ? Math.exp(CFG.utilk * x) / Math.exp(CFG.utilk
 const out = [];
 for (let ep = 0; ep < CFG.n; ep++) {
   // 课程学习：curr=true 时每局随机抽一个起始 zone（终盘也能吃满训练信号）
-  const zstart = CFG.curr ? Math.floor(Math.random() * 6) : 0;
+  // zone 加权抽样：终盘 zone4/5 是失血重灾区（遥测实测占七成），加大训练暴露
+  const ZW = [0.5, 1, 1, 1, 2.5, 4];  // zone0-5 权重
+  const zcum = ZW.reduce((a, w) => { a.push((a[a.length-1] || 0) + w); return a; }, []);
+  const zr = Math.random() * zcum[5];
+  let zstart = 0;
+  if (CFG.curr) { while (zstart < 5 && zcum[zstart] < zr) zstart++; }
   ZT.start(CFG.seed, zstart);
   let leftNow = 1.0;   // 剩余完整度比例跟踪（10000 单位 = 1.0）
-  const states = [], actions = [], rewards = [];
+  const delayQ = [];   // 动作延迟线队列
+  const states = [], actions = [], rewards = [], dmgs = [];
   let done = false, win = false, steps = 0;
   while (!done && steps < 3700) {
     const r = ZT.raw();
@@ -138,9 +144,15 @@ for (let ep = 0; ep < CFG.n; ep++) {
     const smp = ZTP.sample(net, feat, CFG.temp);
     const act = smp.act, dir = act - 1;
     // —— 执行 K 帧，累积奖励（同一动作持续按住，避免逐帧抽搐）——
-    let rew = 0, fin = false;
+    let rew = 0, fin = false, dmgStep = 0;
     for (let k = 0; k < K; k++) {
-      const res = ZT.step(dir);
+      // 动作延迟线：CFG.latency>0 时动作延迟 latency 拍生效（模拟实时控制的相位延迟，sim2real）
+      let effDir = dir;
+      if (CFG.latency > 0) {
+        delayQ.push(dir);
+        effDir = delayQ.length > CFG.latency ? delayQ.shift() : 0;
+      }
+      const res = ZT.step(effDir);
       steps++;
       // 存活奖励：prog=true 时随进度递增（越接近终点每帧越值钱，引导它走完而不是苟在前段）
       rew += 0.002 * (CFG.prog ? 1 + 2 * res.tick / 3600 : 1);
@@ -150,6 +162,7 @@ for (let ep = 0; ep < CFG.n; ep++) {
             const f0 = leftNow;
             leftNow = Math.max(0, leftNow - e.lost / 10000);
             rew -= (util(f0) - util(leftNow)) * 100;   // 被砍：效用差分（指数效用下高完整度时挨刀更疼）
+            dmgStep = 1;                           // aux 监督：本决策步发生了伤害
           }
           else rew += CFG.dodge;                   // 干净躲闪正奖励
         }
@@ -160,7 +173,7 @@ for (let ep = 0; ep < CFG.n; ep++) {
         break;
       }
     }
-    states.push(feat); actions.push(act); rewards.push(rew);
+    states.push(feat); actions.push(act); rewards.push(rew); dmgs.push(dmgStep);
     if (fin) { done = true; break; }
   }
   // ---- 压缩打包：Float32 base64 ----
@@ -169,7 +182,7 @@ for (let ep = 0; ep < CFG.n; ep++) {
   const has16 = typeof Float16Array !== 'undefined';
   const buf = has16 ? new Float16Array(T * D) : new Float32Array(T * D);
   for (let i = 0; i < T; i++) for (let j = 0; j < D; j++) buf[i * D + j] = states[i][j];
-  const rb = new Float32Array(rewards);
+  const rb = new Float32Array(rewards.concat(dmgs.map(Number)));  // 前 T 个 reward，后 T 个伤害标记
   const bytes = new Uint8Array(buf.buffer), rbytes = new Uint8Array(rb.buffer);
   let s1 = '', s2 = '';
   for (let i = 0; i < bytes.length; i += 32768) s1 += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
@@ -181,7 +194,7 @@ return JSON.stringify(out);
 })()''' % json.dumps({
             'weights': weights_flat, 'n': n_episodes, 'seed': seed if seed else None,
             'temp': temp, 'death': death, 'dodge': dodge, 'utilk': utilk,
-            'curr': curr, 'prog': prog, 'K': kskip,
+            'curr': curr, 'prog': prog, 'K': kskip, 'latency': latency,
         })
         raw = self.ev(expr)
         eps = []
@@ -196,7 +209,11 @@ return JSON.stringify(out);
             else:
                 states = np.frombuffer(sb, dtype=np.float16).astype(np.float32).reshape(T, -1).copy()
             rb = base64.b64decode(e['rb'])
-            rewards = np.frombuffer(rb, dtype=np.float32).copy()
+            rr = np.frombuffer(rb, dtype=np.float32)
+            if len(rr) == 2 * T:   # 新格式：后半是伤害标记
+                rewards = rr[:T].copy(); dmg = rr[T:].copy()
+            else:
+                rewards = rr.copy(); dmg = np.zeros(T, dtype=np.float32)
             eps.append({'states': states, 'actions': np.array(e['acts'], dtype=np.int64),
-                        'rewards': rewards, 'meta': e['meta']})
+                        'rewards': rewards, 'dmg': dmg, 'meta': e['meta']})
         return eps

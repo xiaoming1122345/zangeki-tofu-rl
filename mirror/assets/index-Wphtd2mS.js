@@ -3934,7 +3934,7 @@ float jy = clamp(position.y / max(tall, .2), 0., 1.2); transformed.x *= 1. - jel
       spd: $.past.reduce((a, b) => a + b, 0) / $.past.length,
       poly: $.poly.map(p => [p[0], p[1]]),   // 豆腐横截面多边形顶点（被砍后变形）
       waves: $.waves.slice(0, 6).map(w => ({
-        due: w.due, zone: w.zone, at: w.at,
+        due: w.due, zone: w.zone, at: w.at, gap: w.gap != null ? w.gap : null,
         hidden: !!w.hidden, net: !!w.net, beat: !!w.beat,
         lines: w.lines.map(l => ({ nx: l.n[0], ny: l.n[1], d: l.d, deg: l.deg, hand: l.hand }))
       }))
@@ -3975,5 +3975,7 @@ float jy = clamp(position.y / max(tall, .2), 0., 1.2); transformed.x *= 1. - jel
     };
   }
 
-  return { start, step, raw, rollout, vin, ver: 1 };
+  return { start, step, raw, rollout, vin, ver: 1,
+    renderOn() { Sp = true; },   // 打开 RAF 渲染（录像/观赏用）
+    renderOff() { Sp = false; } };
 })();

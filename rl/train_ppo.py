@@ -30,12 +30,16 @@ ACTS = 3      # 动作数：左/停/右
 
 class Policy(nn.Module):
     """策略+价值双头小网络；注意与 JS 端前向布局保持一致（tanh）"""
-    def __init__(self):
+    def __init__(self, aux=False):
         super().__init__()
         self.l1 = nn.Linear(DIM, H)
         self.l2 = nn.Linear(H, H)
         self.pi = nn.Linear(H, ACTS)
         self.v = nn.Linear(H, 1)
+        self.aux = nn.Linear(H, 1) if aux else None   # 伤害预测头：未来 HOR 步内是否挨刀
+
+    def h2(self, x):
+        return torch.tanh(self.l2(torch.tanh(self.l1(x))))
 
     def forward(self, x):
         h = torch.tanh(self.l1(x))
@@ -88,6 +92,8 @@ def main():
     ap.add_argument('--kskip', type=int, default=5)   # frame-skip：K 帧一个动作
     ap.add_argument('--gamma', type=float, default=0.998)  # 折扣：0.999 拉长站位规划视野
     ap.add_argument('--lr-final', type=float, default=0.0)  # >0 时 lr 线性衰减到该值（防表征震荡）
+    ap.add_argument('--auxw', type=float, default=0.0)  # >0 开启伤害预测辅助头（稠密监督塑形表征）
+    ap.add_argument('--latency', type=int, default=0)  # 动作延迟 tick 数（sim2real 对齐训练）
     args = ap.parse_args()
     global GAMMA
     GAMMA = args.gamma
@@ -111,17 +117,17 @@ def main():
                 pass
             _t.sleep(1)
         e.enter_train_mode()
-        e.inject_features('rl/js_features_v2.js' if DIM == 49 else 'rl/js_features_v3.js' if DIM == 61 else 'rl/js_features.js')
+        e.inject_features('rl/js_features_v2.js' if DIM == 49 else 'rl/js_features_v3.js' if DIM == 61 else 'rl/js_features_v5.js' if DIM == 91 else 'rl/js_features.js')
     dim = envs[0].ev('window.ZTF.DIM')
     assert dim == DIM, f'特征维度不一致: js={dim} py={DIM}'
     pool = ThreadPoolExecutor(max_workers=len(envs))
     print('特征注入 OK, DIM =', dim)
 
-    net = Policy().to(dev)
+    net = Policy(aux=args.auxw > 0).to(dev)
     # 断点续训
     latest = os.path.join(args.save, 'policy_latest.pt')
     if os.path.exists(latest) and args.resume:
-        net.load_state_dict(torch.load(latest, map_location=dev))
+        net.load_state_dict(torch.load(latest, map_location=dev), strict=False)
         print('续训: 加载 policy_latest.pt')
     opt = torch.optim.Adam(net.parameters(), lr=args.lr)
 
@@ -136,7 +142,7 @@ def main():
         # ---- 采样：权重发下页面，多标签并行批量 rollout ----
         W = flat_weights(net)
         per = max(1, args.eps_per_batch // len(envs))
-        futs = [pool.submit(e.rollout_batch, W, per, args.temp, None, args.death, args.dodge, args.utilk, bool(args.curr), bool(args.prog), args.kskip) for e in envs]
+        futs = [pool.submit(e.rollout_batch, W, per, args.temp, None, args.death, args.dodge, args.utilk, bool(args.curr), bool(args.prog), args.kskip, args.latency) for e in envs]
         eps = []
         for f in futs:
             eps.extend(f.result())
@@ -160,7 +166,18 @@ def main():
             all_adv.append(adv)
             all_ret.append(ret.astype(np.float32))
             ep_stats.append(ep['meta'])
+            if args.auxw > 0:
+                # aux 标签：未来 HOR 决策步内是否挨刀（稠密监督，每步都有信号）
+                HOR = 14
+                d = ep.get('dmg', np.zeros(len(adv), dtype=np.float32))
+                T = len(d)
+                lab = np.zeros(T, dtype=np.float32)
+                for t in range(T):
+                    lab[t] = 1.0 if d[t + 1:min(T, t + 1 + HOR)].sum() > 0 else 0.0
+                ep['auxlab'] = lab
 
+        if args.auxw > 0:
+            AUXL = torch.tensor(np.concatenate([ep['auxlab'] for ep in eps]), device=dev)
         S = torch.tensor(np.concatenate(all_s), device=dev)
         A = torch.tensor(np.concatenate(all_a), device=dev)
         ADV = torch.tensor(np.concatenate(all_adv), device=dev)
@@ -188,6 +205,11 @@ def main():
                 v_loss = ((vals - RET[b]) ** 2).mean()
                 ent = -(torch.log_softmax(logits, -1) * torch.softmax(logits, -1)).sum(-1).mean()
                 loss = pi_loss + 0.5 * v_loss - args.ent * ent
+                if args.auxw > 0:
+                    h = net.h2(S[b])
+                    aux_logit = net.aux(h).squeeze(-1)
+                    aux_loss = nn.functional.binary_cross_entropy_with_logits(aux_logit, AUXL[b])
+                    loss = loss + args.auxw * aux_loss
                 opt.zero_grad()
                 loss.backward()
                 nn.utils.clip_grad_norm_(net.parameters(), 1.0)
